@@ -1,0 +1,9 @@
+import * as THREE from './vendor/three.module.js';
+export function addGround(scene,group){
+ const ground=new THREE.Mesh(new THREE.PlaneGeometry(20,20),new THREE.MeshStandardMaterial({color:0x1b1a19,roughness:1,metalness:0}));ground.rotation.x=-Math.PI/2;ground.position.y=-.3803;ground.receiveShadow=true;scene.add(ground);
+ const key=new THREE.DirectionalLight(0xffffff,1.3);key.position.set(-3,6,4);key.target.position.set(0,0,0);key.castShadow=true;key.shadow.mapSize.set(512,512);Object.assign(key.shadow.camera,{left:-.85,right:.85,top:.85,bottom:-.85,near:.1,far:12});key.shadow.bias=-.00003;key.shadow.normalBias=.0003;key.shadow.radius=12;key.shadow.blurSamples=16;scene.add(key,key.target);
+ const fill=new THREE.DirectionalLight(0xffffff,.7);fill.position.set(0,2,-4);scene.add(fill);
+ const contacts=[];const size=64,data=new Uint8Array(size*size*4);for(let y=0;y<size;y++)for(let x=0;x<size;x++){const d=((x-31.5)/25)**2+((y-31.5)/20)**2;const i=(y*size+x)*4;data[i]=data[i+1]=data[i+2]=0;data[i+3]=Math.round(Math.exp(-d*3)*110)}const tex=new THREE.DataTexture(data,size,size);tex.needsUpdate=true;tex.magFilter=THREE.LinearFilter;tex.minFilter=THREE.LinearFilter;
+ for(const mesh of group.children.filter(m=>m.userData.kind==='wheel-assembly')){const p=mesh.geometry.attributes.position;let min=Infinity;for(let i=0;i<p.count;i++)min=Math.min(min,p.getY(i));let n=0,x=0,z=0;for(let i=0;i<p.count;i++)if(p.getY(i)<min+.0015){x+=p.getX(i);z+=p.getZ(i);n++}const c=new THREE.Mesh(new THREE.PlaneGeometry(.085,.07),new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,toneMapped:false,polygonOffset:true,polygonOffsetFactor:-1}));c.rotation.x=-Math.PI/2;c.position.set(x/n,-.3801,z/n);scene.add(c);contacts.push(c)}
+ return {ground,key,contacts,dispose(){ground.geometry.dispose();ground.material.dispose();contacts.forEach(c=>{c.geometry.dispose();c.material.dispose()});tex.dispose();key.shadow.map?.dispose()}};
+}
